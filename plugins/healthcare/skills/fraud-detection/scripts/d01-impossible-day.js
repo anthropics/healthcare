@@ -1,5 +1,8 @@
-// D1 — Impossible day. Units exceed the NCCI MUE per-day cap.
-//   MAI 2/3 = date-of-service edits → sum units per (renderingNpi, DOS, HCPCS) before comparing.
+// D1 — Impossible day. Units exceed the NCCI MUE cap. An MUE is the maximum units a
+// provider would report for a single beneficiary on a single date of service, so the
+// cap is per beneficiary, not per provider-day across every patient seen that day.
+//   MAI 2/3 = date-of-service edits → sum units per (renderingNpi, beneId, DOS, HCPCS)
+//             before comparing.
 //   MAI 1   = line edit → evaluate each line on its own (the 41 MAI-1 codes carry huge drug-unit
 //             caps; summing legitimately separate lines manufactures false positives).
 // Cites the MUE MAI value + computed units vs cap. Skips non-net-payable (denied/reversed) lines.
@@ -41,13 +44,15 @@ export const detector = {
                 l.units,
                 (l.units - m.mue) * perUnit,
                 program,
+                c.beneId,
               ),
             );
           }
         } else {
-          const key = `${c.renderingNpi}|${l.dosFrom}|${l.hcpcs}`;
+          const key = `${c.renderingNpi}|${c.beneId}|${l.dosFrom}|${l.hcpcs}`;
           const g = dosGroups.get(key) || {
             npi: c.renderingNpi,
+            beneId: c.beneId,
             dos: l.dosFrom,
             hcpcs: l.hcpcs,
             m,
@@ -70,7 +75,7 @@ export const detector = {
         // is the full allowed amount. MAI-3 (clinical) is appealable → expose only the excess units.
         const exposure = g.m.mai === 2 ? g.allowed : (g.units - g.m.mue) * perUnit;
         findings.push(
-          mkFinding(ctx, g.npi, [...g.claimIds], g.hcpcs, g.dos, g.m, g.units, exposure, program),
+          mkFinding(ctx, g.npi, [...g.claimIds], g.hcpcs, g.dos, g.m, g.units, exposure, program, g.beneId),
         );
       }
     }
@@ -78,7 +83,7 @@ export const detector = {
   },
 };
 
-function mkFinding(ctx, npi, claimIds, hcpcs, dos, m, computed, exposure, program) {
+function mkFinding(ctx, npi, claimIds, hcpcs, dos, m, computed, exposure, program, beneId) {
   const tier =
     m.mai === 2 ? "absolute per-day cap" : m.mai === 1 ? "per-line cap" : "per-day clinical cap";
   return {
@@ -95,6 +100,6 @@ function mkFinding(ctx, npi, claimIds, hcpcs, dos, m, computed, exposure, progra
       threshold: m.mue, // the cap
     },
     exposureUsd: Math.round(exposure * 100) / 100,
-    evidence: { excessUnits: computed - m.mue, mai: m.mai, program },
+    evidence: { excessUnits: computed - m.mue, mai: m.mai, program, beneId },
   };
 }

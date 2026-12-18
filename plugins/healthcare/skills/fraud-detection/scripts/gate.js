@@ -38,7 +38,8 @@ export function assertFinding(f, id) {
 const RECOMPUTE = {
   // D1: respect the MAI tier. MAI-1 is a per-LINE cap — re-confirm a single line of the cited code/DOS
   // has units === computed and over the cap (summing would manufacture a mismatch when two MAI-1 lines
-  // share a code/DOS). MAI-2/3 are per-DAY edits — sum units across the cited code/DOS.
+  // share a code/DOS). MAI-2/3 are date-of-service edits for a single beneficiary — sum units across
+  // the cited code/DOS for that beneficiary only, never across patients seen the same day.
   D1: (f, claims) => {
     if (f.evidence && f.evidence.mai === 1) {
       return claims.some((c) =>
@@ -52,9 +53,14 @@ const RECOMPUTE = {
       );
     }
     let sum = 0;
-    for (const c of claims)
+    for (const c of claims) {
+      const status = c.adjudication && c.adjudication.status;
+      if (status === "denied" || status === "reversed") continue;
+      if (f.evidence && f.evidence.beneId !== undefined && c.beneId !== f.evidence.beneId) continue;
+      if (c.renderingNpi !== f.npi) continue;
       for (const l of c.lines)
         if (l.hcpcs === f.citation.hcpcs && l.dosFrom === f.citation.dos) sum += l.units;
+    }
     return sum === f.citation.computed && f.citation.computed > f.citation.threshold;
   },
   // D3: independently re-confirm the cited phantom sub-signal against the source tables.
