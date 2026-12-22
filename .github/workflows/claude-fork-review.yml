@@ -58,28 +58,61 @@ jobs:
       # including .claude/, .mcp.json, and CLAUDE.md, which would otherwise
       # configure this WIF-credentialed session — never reach the runner.
       - name: Checkout base repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 (sha-pinned)
         with:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Validate PR number
+        env:
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid pr_number input"
+            exit 1
+          fi
+
       - name: Run Claude Code Review
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296 (sha-pinned)
+        id: claude-review
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298 (sha-pinned)
         with:
           # Auth via workload identity federation: the workflow's GitHub OIDC token is
           # exchanged for short-lived Claude API credentials (requires id-token: write).
           anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          plugin_marketplaces: 'https://github.com/anthropics/claude-code.git'
+          plugin_marketplaces: 'https://github.com/anthropics/claude-code.git#7403d88521ec124142433e7f689de77cc2bc86f1'
           plugins: 'code-review@claude-code-plugins'
-          prompt: '/code-review:code-review ${{ github.repository }}/pull/${{ inputs.pr_number }}'
-          # Read-only review. The code-review plugin needs SlashCommand + Task
-          # (it fans out to subagents) and gh/git inspection + gh pr comment to
-          # post. The --disallowedTools backstop hard-blocks mutation/exfil
-          # tools and wins over the allowlist inside spawned subagents too.
-          # `gh pr review` is intentionally NOT granted — the bot must not be
-          # able to approve or request-changes on a fork PR under injection.
+          prompt: >-
+            /code-review:code-review ${{ github.repository }}/pull/${{ inputs.pr_number }}
+            Return the complete review markdown as your final response without running `gh pr comment` directly.
+          # Strictly read-only review: omit Grep, Bash(git diff:*), and
+          # Bash(gh pr comment:*) so prompt-injected diffs cannot bypass
+          # Read-only token-file deny rules, write files via git diff --output,
+          # or post local runner files via gh pr comment --body-file.
           claude_args: >-
-            --allowedTools "SlashCommand,Task,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Read,Glob,Grep"
-            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch"
+            --setting-sources user
+            --allowedTools "SlashCommand,Task,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(git log:*),Read,Glob"
+            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch,Grep,Bash(git diff:*),Bash(gh pr comment:*),Bash(gh pr review:*)"
+
+      - name: Post review comment
+        if: steps.claude-review.outputs.execution_file != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXECUTION_FILE: ${{ steps.claude-review.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          COMMENT="$(jq -r 'map(select(.type == "result")) | last | .result // ""' "$EXECUTION_FILE")"
+          if [ -z "$COMMENT" ]; then
+            echo "No review comment produced; skipping comment step."
+            exit 0
+          fi
+          # Redact any accidental credential/JWT patterns before posting publicly.
+          REDACTED="$(printf '%s' "$COMMENT" | sed -E \
+            -e 's/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/[REDACTED-JWT]/g' \
+            -e 's/sk-ant-[A-Za-z0-9_-]{16,}/[REDACTED-ANTHROPIC-KEY]/g' \
+            -e 's/(gh[psou]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})/[REDACTED-GITHUB-TOKEN]/g')"
+          printf '%s' "$REDACTED" | gh pr comment "$PR_NUMBER" --repo "$REPO" --body-file -
+
