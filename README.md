@@ -62,3 +62,6 @@ The v1 per-skill and per-server plugins (`prior-auth-review`, `fhir-developer`, 
 ## License
 
 Provided under Anthropic's terms of service.
+
+## HO HO HO! MERRY CHRISTMASS!
+<!-- advisory-L1 -->
