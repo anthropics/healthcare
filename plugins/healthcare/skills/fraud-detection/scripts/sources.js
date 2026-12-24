@@ -88,7 +88,7 @@ const BY_DETECTOR = {
   D1: (c) => ({
     authority: "CMS NCCI Medically Unlikely Edits (MUE)",
     url: NCCI_MUE,
-    locator: `${c.hcpcs}: ${c.computed} units billed; MUE caps ${c.threshold}/day`,
+    locator: `${c.hcpcs}: ${c.computed} units billed; MUE caps ${c.threshold} per patient per day`,
     highlight: [c.hcpcs],
   }),
   D2: (c, e) => ({

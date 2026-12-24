@@ -38,7 +38,8 @@ export function assertFinding(f, id) {
 const RECOMPUTE = {
   // D1: respect the MAI tier. MAI-1 is a per-LINE cap — re-confirm a single line of the cited code/DOS
   // has units === computed and over the cap (summing would manufacture a mismatch when two MAI-1 lines
-  // share a code/DOS). MAI-2/3 are per-DAY edits — sum units across the cited code/DOS.
+  // share a code/DOS). MAI-2/3 are per-beneficiary per-DAY edits — the cited claims must all belong to
+  // one beneficiary (or be a single claim); then sum units across the cited code/DOS.
   D1: (f, claims) => {
     if (f.evidence && f.evidence.mai === 1) {
       return claims.some((c) =>
@@ -51,6 +52,8 @@ const RECOMPUTE = {
         ),
       );
     }
+    const benes = new Set(claims.map((c) => c.beneId));
+    if (claims.length > 1 && (benes.size !== 1 || !claims[0].beneId)) return false;
     let sum = 0;
     for (const c of claims)
       for (const l of c.lines)

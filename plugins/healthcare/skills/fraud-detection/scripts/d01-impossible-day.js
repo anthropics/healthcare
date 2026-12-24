@@ -1,5 +1,8 @@
-// D1 — Impossible day. Units exceed the NCCI MUE per-day cap.
-//   MAI 2/3 = date-of-service edits → sum units per (renderingNpi, DOS, HCPCS) before comparing.
+// D1 — Impossible day. Units exceed the NCCI MUE cap. An MUE is the most units one provider would
+// report for ONE beneficiary on one date of service — it is not a cap on the provider's whole day.
+//   MAI 2/3 = date-of-service edits → sum units per (renderingNpi, beneId, DOS, HCPCS) before
+//             comparing. A claim with no beneId is evaluated alone: its patient is unknown, so its
+//             units can't be added to another claim's.
 //   MAI 1   = line edit → evaluate each line on its own (the 41 MAI-1 codes carry huge drug-unit
 //             caps; summing legitimately separate lines manufactures false positives).
 // Cites the MUE MAI value + computed units vs cap. Skips non-net-payable (denied/reversed) lines.
@@ -45,7 +48,8 @@ export const detector = {
             );
           }
         } else {
-          const key = `${c.renderingNpi}|${l.dosFrom}|${l.hcpcs}`;
+          const patient = c.beneId ? `bene:${c.beneId}` : `claim:${c.claimId}`;
+          const key = `${c.renderingNpi}|${patient}|${l.dosFrom}|${l.hcpcs}`;
           const g = dosGroups.get(key) || {
             npi: c.renderingNpi,
             dos: l.dosFrom,
@@ -80,7 +84,11 @@ export const detector = {
 
 function mkFinding(ctx, npi, claimIds, hcpcs, dos, m, computed, exposure, program) {
   const tier =
-    m.mai === 2 ? "absolute per-day cap" : m.mai === 1 ? "per-line cap" : "per-day clinical cap";
+    m.mai === 2
+      ? "absolute per-patient per-day cap"
+      : m.mai === 1
+        ? "per-line cap"
+        : "per-patient per-day clinical cap";
   return {
     detectorId: "D1",
     npi,
