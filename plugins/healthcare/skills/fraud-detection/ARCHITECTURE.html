@@ -257,7 +257,7 @@ const TABLES = [
 ];
 const DETECTORS = [
   {id:"D1", tier:1, nm:"Impossible day", src:"mue", adj:0,
-   d:"Units exceed the NCCI MUE per-day cap. MAI 2/3 sums per (NPI,DOS,HCPCS); MAI 1 evaluates per line. Cites MUE+MAI vs computed units."},
+   d:"Units exceed the NCCI MUE per-patient per-day cap. MAI 2/3 sums per (NPI,beneficiary,DOS,HCPCS); MAI 1 evaluates per line. Cites MUE+MAI vs computed units."},
   {id:"D2", tier:1, nm:"Unbundling", src:"ptp", adj:1,
    d:"Both codes of a PTP edit pair billed same DOS without a bypass modifier. Mod-indicator 0 = never allowed; 1 = allowed with 59/X{EPSU}. Exposure = column-2 line."},
   {id:"D3", tier:1, nm:"Phantom billing", src:"leie · aoc", adj:0,

@@ -5,7 +5,7 @@
 
 const BY_SCHEME = {
   "impossible-day": (c, e) =>
-    `Billed ${c.computed} units of ${c.hcpcs} on ${c.dos}; NCCI MUE MAI-${e.mai} caps ${c.threshold}/day.`,
+    `Billed ${c.computed} units of ${c.hcpcs} for one patient on ${c.dos}; NCCI MUE MAI-${e.mai} caps ${c.threshold} per patient per day.`,
   "duplicate-claim": (c, e) =>
     `${e.copies} identical claims for ${c.hcpcs} on ${c.dos} (same provider + member); only one is payable.`,
   "global-period-violation": (c, e) =>

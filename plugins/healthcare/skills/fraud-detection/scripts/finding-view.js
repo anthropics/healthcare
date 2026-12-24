@@ -202,20 +202,20 @@ export function findingModel(f, quarter) {
         T.t(" of "),
         T.c(c.hcpcs),
         T.t(
-          " on " +
+          " for one patient on " +
             c.dos +
             ". NCCI MUE MAI-" +
             (ev.mai ?? 2) +
             " caps this code at " +
             c.threshold +
-            "/day.",
+            " per patient per day.",
         ),
       ];
       trip = [
         T.l("Units over cap"),
         V(c.computed),
         T.a(),
-        T.t("per-day cap "),
+        T.t("per-patient per-day cap "),
         T.r(c.threshold),
         T.n("+" + (ev.excessUnits ?? c.computed - c.threshold) + " excess unit(s)"),
       ];
