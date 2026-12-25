@@ -289,7 +289,7 @@ const DETECTORS = [
   {id:"D19",tier:1, nm:"Unanchored transport", src:"claims cross-join", adj:0, mcd:1,
    d:"Non-emergency medical transport (NEMT — A0xxx, T2001-5) billed with NO medical service for that beneficiary that day. Medicaid's largest service-specific FWA category."},
   {id:"D20",tier:1, nm:"Personal-care overlap", src:"payer institutional/ADT feed", adj:0, mcd:1,
-   d:"Home/community-based service (HCBS) hours — T1019-20, S5125, S5130/35, G0156 — billed while the beneficiary has an overlapping inpatient/SNF stay."},
+   d:"Home/community-based service (HCBS) hours — T1019-20, S5125, S5130/35, G0156 — billed on a date between the beneficiary's inpatient/SNF admission and discharge dates, or on a transfer day."},
   {id:"D21",tier:1, nm:"Third-party liability", src:"payer 834/COB feed", adj:0, mcd:1,
    d:"Paid claim with no COB adjustment while other primary coverage (Medicare, commercial) is active on the DOS. Payer-of-last-resort violation (42 CFR 433.139)."},
   {id:"D22",tier:1, nm:"Telehealth mill", src:"claims per-provider-day", adj:0, mcd:1,

@@ -120,7 +120,12 @@ const mergeOverlay = {
     }
   },
   inpatientStays: (ctx, rows) => {
-    for (const r of rows || []) ctx.inpatientStays.set(r.beneId, r);
+    // a beneficiary can have several stays — keep them all
+    for (const r of rows || []) {
+      const a = ctx.inpatientStays.get(r.beneId) || [];
+      a.push(r);
+      ctx.inpatientStays.set(r.beneId, a);
+    }
   },
   // tier-2 benchmark overlays (D15–D18) so synthetic 9-prefix NPIs can appear in cohort/benchmark
   // tables they would never match in real DuckDB. Merged AFTER precompute so overlay wins.
