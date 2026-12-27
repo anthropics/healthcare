@@ -80,7 +80,7 @@ const GLOBAL_SURGERY = "https://www.cms.gov/files/document/mln907166-global-surg
 const CLAIMS_MANUAL_CH1 =
   "https://www.cms.gov/regulations-and-guidance/guidance/manuals/downloads/clm104c01.pdf";
 const CFR_424_535 =
-  "https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-B/part-424/subpart-D/section-424.535#p-424.535(a)(1)";
+  "https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-B/part-424/subpart-D/section-424.535";
 
 // One resolver per detector. Each takes (citation, evidence) and returns the source contract.
 // Wrapped in try/catch by resolveSource, so a missing field degrades to the rule text, never throws.
@@ -100,8 +100,8 @@ const BY_DETECTOR = {
   D3: (c, e) => {
     if (e.signal === "after-death") {
       return {
-        authority: "SSA § 1862(a) — no payment for items/services furnished after death",
-        url: "https://www.ssa.gov/OP_Home/ssact/title18/1862.htm" + textFragment("death"),
+        authority: "SSA § 1874(f) — payment-prevention procedures for services furnished to a deceased individual",
+        url: "https://www.ssa.gov/OP_Home/ssact/title18/1874.htm" + textFragment("A deceased individual"),
         locator: `Service ${c.computed} after date of death ${e.dod || c.threshold}`,
         highlight: [c.computed, e.dod || c.threshold].filter(Boolean),
       };
@@ -146,7 +146,7 @@ const BY_DETECTOR = {
     highlight: [e.orderingNpi].filter(Boolean),
   }),
   D10: (c, e) => ({
-    authority: "42 CFR § 424.535(a)(1) — revocation of Medicare billing privileges",
+    authority: "42 CFR § 424.535 — revocation of enrollment in the Medicare program",
     url: CFR_424_535,
     locator: `Billing NPI revoked ${c.computed} (${e.revocationReason}); DOS ${c.threshold} within bar window`,
     highlight: [],
